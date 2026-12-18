@@ -1,0 +1,46 @@
+{% comment %}mode = guest | user | admin{% endcomment %}
+{% with page=request.resolver_match.url_name %}
+<header class="site-header">
+  <div class="site-header__bar">
+    <a class="brand" href="{% if mode == 'user' %}{% url 'user_home' %}{% elif mode == 'admin' %}{% url 'admin_home' %}{% else %}{% url 'index' %}{% endif %}">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F5B301"/><path d="M8 17l5.5 5.5L24 10.5" fill="none" stroke="#3A2A00" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Detect Review
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main">
+      {% if mode == 'user' %}
+        <a href="{% url 'user_home' %}" {% if page == 'user_home' %}aria-current="page"{% endif %}>Home</a>
+        <a href="{% url 'view_movie_user' %}" {% if page == 'view_movie_user' %}aria-current="page"{% endif %}>Movies</a>
+        <a href="{% url 'feedback' %}" {% if page == 'feedback' %}aria-current="page"{% endif %}>Feedback</a>
+        <a href="{% url 'user_profile' %}" {% if page == 'user_profile' %}aria-current="page"{% endif %}>{{ request.user.first_name|default:"Profile" }}</a>
+        <a href="{% url 'change_passworduser' %}" {% if page == 'change_passworduser' %}aria-current="page"{% endif %}>Change password</a>
+        <a href="{% url 'logout' %}">Log out</a>
+      {% elif mode == 'admin' %}
+        <a href="{% url 'admin_home' %}" {% if page == 'admin_home' %}aria-current="page"{% endif %}>Home</a>
+        <a href="{% url 'view_user' %}" {% if page == 'view_user' %}aria-current="page"{% endif %}>Users</a>
+        <a href="{% url 'view_movie_admin' %}" {% if page == 'view_movie_admin' %}aria-current="page"{% endif %}>Movies</a>
+        <a href="{% url 'view_feedback' %}" {% if page == 'view_feedback' %}aria-current="page"{% endif %}>Feedback</a>
+        <a href="{% url 'change_passwordadmin' %}" {% if page == 'change_passwordadmin' %}aria-current="page"{% endif %}>Change password</a>
+        <a href="{% url 'logout' %}">Log out</a>
+        <a class="nav-cta" href="{% url 'add_movie' %}">Add movie</a>
+      {% else %}
+        <a href="{% url 'index' %}" {% if page == 'index' %}aria-current="page"{% endif %}>Home</a>
+        <a href="#about">About</a>
+        <a href="{% url 'contact' %}" {% if page == 'contact' %}aria-current="page"{% endif %}>Contact</a>
+        <a href="{% url 'login_page' %}" {% if page == 'login_page' %}aria-current="page"{% endif %}>Log in</a>
+        <a class="nav-cta" href="{% url 'signup' %}">Sign up</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+{% endwith %}
+<script>
+  (function () {
+    var b = document.querySelector('.nav-toggle'), n = document.getElementById('site-nav');
+    if (!b || !n) return;
+    b.addEventListener('click', function () {
+      var open = n.classList.toggle('is-open');
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  })();
+</script>

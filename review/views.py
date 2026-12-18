@@ -3,11 +3,51 @@ from django.contrib.auth.models import User,auth
 from django.contrib.auth import authenticate,login,logout
 from .models import *
 import joblib 
+from datetime import date, datetime
 
 # Create your views here.
 
+def build_movie_cards():
+    """Every movie with its average star rating and review count, newest release first."""
+    totals = {}
+    for r in Review.objects.all():
+        try:
+            stars = int(r.star)
+        except (TypeError, ValueError):
+            continue
+        t = totals.setdefault(str(r.rid), [0, 0])
+        t[0] += stars
+        t[1] += 1
+
+    cards = []
+    today = date.today()
+    for m in Movie.objects.all():
+        total, count = totals.get(str(m.id), (0, 0))
+        try:
+            release = datetime.strptime(m.rdate, '%Y-%m-%d').date()
+        except (TypeError, ValueError):
+            release = None
+        avg = round(total / count, 1) if count else None
+        cards.append({
+            'movie': m,
+            'release': release,
+            'avg': avg,
+            'stars_pct': int(avg * 20) if avg else 0,
+            'count': count,
+            'upcoming': bool(release and release > today),
+        })
+    # Newest release first. To order by "most recently added" instead, sort by c['movie'].id only.
+    cards.sort(key=lambda c: (c['release'] or date.min, c['movie'].id), reverse=True)
+    return cards
+
+def home_context():
+    cards = build_movie_cards()
+    hero = next((c for c in cards if not c['upcoming']), cards[0] if cards else None)
+    return {'hero': hero, 'rest': [c for c in cards if c is not hero]}
+
+
 def index(request):
-    return render(request,'index.html')
+    return render(request,'index.html',home_context())
 
 def login_page(request):
     error=""
@@ -57,7 +97,7 @@ def admin_home(request):
     return render(request,'admin_home.html')
 
 def user_home(request):
-    return render(request,'user_home.html')
+    return render(request,'user_home.html',home_context())
 
 def logout(request):
     auth.logout(request)
@@ -101,9 +141,7 @@ def view_movie_admin(request):
     return render(request,'view_movie_admin.html',d)
 
 def view_movie_user(request):
-    data=Movie.objects.all()
-    d={'data':data}
-    return render(request,'view_movie_user.html',d)
+    return render(request,'view_movie_user.html',{'cards':build_movie_cards()})
 
 def delete_movie(request,id):
     data=Movie.objects.get(id=id)
@@ -270,7 +308,7 @@ def view_review_user(request,id):
         if int(i.rid)==id:
             a=int(i.star)+a
             b+=1
-    a=a//b
+    a = a//b if b else 0
     d={'data':data,'data2':data2,'a':a}
     return render(request,'view_review_user.html',d)
 
@@ -305,7 +343,7 @@ def view_review_admin(request,id):
         if int(i.rid) == id:
             a = int(i.star) + a
             b += 1
-    a = a//b
+    a = a//b if b else 0
     d = {'data':data,'data2':data2,'a':a}
     return render(request,'view_review_admin.html',d)
 
@@ -365,6 +403,3 @@ def contact(request):
             error="yes"
     d = {'error':error}
     return render(request,'contact.html',d)
-
-
-

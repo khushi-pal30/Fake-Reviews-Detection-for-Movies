@@ -1,0 +1,23 @@
+{# c = movie card dict from views.build_movie_cards; actions = show Add review / Read reviews buttons #}
+<li class="movie">
+  <a class="movie__link" href="{% if request.user.is_authenticated %}{% url 'view_review_user' c.movie.id %}{% else %}{% url 'login_page' %}{% endif %}">
+    <span class="poster">
+      <span class="poster__ph">{{ c.movie.movi_name }}</span>
+      {% if c.movie.image %}<img src="{{ c.movie.image.url }}" alt="Poster of {{ c.movie.movi_name }}" loading="lazy" onerror="this.style.display='none'">{% endif %}
+      {% if c.upcoming %}<span class="tag-soon">Coming soon</span>{% endif %}
+      {% if c.avg %}<span class="score"><b>&#9733;</b> {{ c.avg }}</span>{% endif %}
+    </span>
+    <h3>{{ c.movie.movi_name }}</h3>
+    <p class="movie__cast">{{ c.movie.hero_name }}{% if c.movie.heroin_name %}, {{ c.movie.heroin_name }}{% endif %}</p>
+    <p class="movie__meta">
+      {% if c.release %}{{ c.release|date:"j M Y" }}{% else %}{{ c.movie.rdate }}{% endif %}
+      {% if c.count %}&nbsp;&middot;&nbsp;{{ c.count }} review{{ c.count|pluralize }}{% endif %}
+    </p>
+  </a>
+  {% if actions %}
+  <div class="movie__actions">
+    <a class="btn-site btn-site--solid" href="{% url 'add_review_user' c.movie.id %}">Add review</a>
+    <a class="btn-site btn-site--line" href="{% url 'view_review_user' c.movie.id %}">Read reviews</a>
+  </div>
+  {% endif %}
+</li>
