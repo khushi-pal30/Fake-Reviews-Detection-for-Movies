@@ -1,47 +1,41 @@
+{% include 'navigation.html' with page_title='Contact us' %}
+<main class="page page--narrow">
+  <div class="page-head">
+    <div>
+      <h1>Contact us</h1>
+      <p>Send us your details and what you need. We will get back to you.</p>
+    </div>
+  </div>
 
+  {% if error == "no" %}
+  <div class="notice notice--ok" role="status">Thank you. We have received your message.</div>
+  {% elif error == "yes" %}
+  <div class="notice notice--error" role="alert">We could not send your message. Please try again.</div>
+  {% endif %}
 
-{% include 'navigation.html' %}
-
-
-<marquee behavior="alternate" style="font-family: 'Monotype Corsiva'; font-size:25px; color:darkcyan; background-color:black; font-weight:bold; margin-top:1%">
-        Contact Us
-</marquee>
-<hr>
-
-<form class="container mt-5" method="post">
+  <form class="panel" method="post">
     {% csrf_token %}
-    <label><b>Full Name:</b></label>
-    <input type="text" class="form-control" name="cname" required="true">
-
-    <label><b>Phone Number:</b></label>
-    <input type="text" class="form-control" name="cphone" required="true">
-
-    <label><b>Email Address:</b></label>
-    <input type="email" class="form-control" name="cemail" required="true">
-
-    <label><b>Purpose:</b></label>
-    <input type="text" class="form-control" name="cpurpose" required="true">
-
-<center>
-    <input type="submit" class="btn btn-primary" style="margin-top:2%; color:darkcyan; background-color:black ; height:50px; font-size:25px">
-</center>
-</form>
-{% if error == "no" %}
-<script>
-    alert("Contact Detail Submitted Successfully")
-    window.location = ('{% url 'contact' %}')
-</script>
-{% endif %}
-
-{% if error == "yes" %}
-<script>
-    alert("Something went wrong, Try Again")
-</script>
-{% endif %}
-
-{% if error == "not" %}
-<script>
-    alert("Your Current Password is wrong")
-</script>
-{% endif %}
-
+    <div class="form-grid">
+      <div class="field field--wide">
+        <label for="cname">Full name</label>
+        <input type="text" id="cname" name="cname" autocomplete="name" required>
+      </div>
+      <div class="field">
+        <label for="cphone">Phone number</label>
+        <input type="text" id="cphone" name="cphone" autocomplete="tel" required>
+      </div>
+      <div class="field">
+        <label for="cemail">Email</label>
+        <input type="email" id="cemail" name="cemail" autocomplete="email" required>
+      </div>
+      <div class="field field--wide">
+        <label for="cpurpose">What is this about?</label>
+        <input type="text" id="cpurpose" name="cpurpose" required>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn-site btn-site--primary">Send message</button>
+    </div>
+  </form>
+</main>
+{% include 'footer.html' %}

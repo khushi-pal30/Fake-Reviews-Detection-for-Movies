@@ -1,0 +1,3 @@
+{% if request.user.is_staff %}{% include 'admin_navigation.html' %}{% elif request.user.is_authenticated %}{% include 'user_navigation.html' %}{% else %}{% include 'navigation.html' %}{% endif %}
+{% include '_movie_hero.html' with full=True %}
+{% include 'footer.html' %}

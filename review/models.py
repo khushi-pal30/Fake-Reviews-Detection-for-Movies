@@ -17,6 +17,8 @@ class Movie(models.Model):
     heroin_name = models.CharField(max_length=10,null=True)
     rdate = models.CharField(max_length=15,null=True)
     image = models.FileField(null=True)
+    description = models.TextField(blank=True, default='')
+    tmdb_id = models.IntegerField(null=True, blank=True, unique=True)
 
 class Review(models.Model):
     mname = models.CharField(max_length=20, null=True)
@@ -43,5 +45,3 @@ class Contact(models.Model):
     con_mobile = models.CharField(max_length=30, null=True)
     con_email = models.CharField(max_length=10,null=True)
     con_purpose = models.CharField(max_length=15,null=True)
-
-

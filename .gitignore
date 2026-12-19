@@ -38,3 +38,4 @@ staticfiles/
 # Coverage
 htmlcov/
 .coverage
+c

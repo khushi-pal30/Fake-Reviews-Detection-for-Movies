@@ -4,8 +4,20 @@ from django.contrib.auth import authenticate,login,logout
 from .models import *
 import joblib 
 from datetime import date, datetime
+from functools import wraps
+from django.http import Http404
+from . import tmdb
 
 # Create your views here.
+
+def staff_only(view):
+    """Only a logged-in admin (staff user) may open the page; everyone else goes to the login page."""
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not (request.user.is_authenticated and request.user.is_staff):
+            return redirect('login_page')
+        return view(request, *args, **kwargs)
+    return wrapper
 
 def build_movie_cards():
     """Every movie with its average star rating and review count, newest release first."""
@@ -40,6 +52,12 @@ def build_movie_cards():
     cards.sort(key=lambda c: (c['release'] or date.min, c['movie'].id), reverse=True)
     return cards
 
+def movie_detail(request, id):
+    card = next((c for c in build_movie_cards() if c['movie'].id == id), None)
+    if card is None:
+        raise Http404("Movie not found")
+    return render(request, 'movie_detail.html', {'hero': card, 'page_title': card['movie'].movi_name})
+
 def home_context():
     cards = build_movie_cards()
     hero = next((c for c in cards if not c['upcoming']), cards[0] if cards else None)
@@ -47,6 +65,7 @@ def home_context():
 
 
 def index(request):
+    tmdb.maybe_auto_sync()
     return render(request,'index.html',home_context())
 
 def login_page(request):
@@ -91,18 +110,33 @@ def signup(request):
     d={'error':error}
     return render(request,'signup.html',d)
 
+@staff_only
 def admin_home(request):
-    if not request.user.is_authenticated:
-        return redirect('login_page')
-    return render(request,'admin_home.html')
+    context = {
+        'movie_count': Movie.objects.count(),
+        'user_count': Signup.objects.count(),
+        'review_count': Review.objects.count(),
+        'message_count': Feedback.objects.count() + Contact.objects.count(),
+        'recent_reviews': Review.objects.order_by('-id')[:6],
+        'sync': tmdb.status(),
+    }
+    return render(request,'admin_home.html',context)
 
 def user_home(request):
+    tmdb.maybe_auto_sync()
     return render(request,'user_home.html',home_context())
 
 def logout(request):
     auth.logout(request)
     return redirect('/') 
 
+@staff_only
+def sync_movies(request):
+    if request.method == 'POST':
+        tmdb.start_background_sync(force=True)
+    return redirect('admin_home')
+
+@staff_only
 def view_user(request):
     if not request.user.is_authenticated:
         return redirect('login_page')
@@ -110,6 +144,7 @@ def view_user(request):
     d = {'data':data}
     return render(request,'view_user.html',d)
 
+@staff_only
 def delete_user(request,pid):
     if not request.user.is_authenticated:
         return redirect('login_page')
@@ -117,6 +152,7 @@ def delete_user(request,pid):
     student.delete()
     return redirect('view_user')
 
+@staff_only
 def add_movie(request):
     if not request.user.is_authenticated:
         return redirect('login_page')
@@ -127,27 +163,29 @@ def add_movie(request):
         rt = request.POST['hiname']
         s = request.POST['rdate']
         i = request.FILES['poster']
+        ds = request.POST.get('description','').strip()
         try:
-            Movie.objects.create(movi_name=n,hero_name=p,heroin_name=rt,rdate=s,image=i)
+            Movie.objects.create(movi_name=n,hero_name=p,heroin_name=rt,rdate=s,image=i,description=ds)
             error="no"
         except:
             error="yes"
     d={'error':error}
     return render(request,'add_movie.html',d)
 
+@staff_only
 def view_movie_admin(request):
-    data=Movie.objects.all()
-    d={'data':data}
-    return render(request,'view_movie_admin.html',d)
+    return render(request,'view_movie_admin.html',{'cards':build_movie_cards()})
 
 def view_movie_user(request):
     return render(request,'view_movie_user.html',{'cards':build_movie_cards()})
 
+@staff_only
 def delete_movie(request,id):
     data=Movie.objects.get(id=id)
     data.delete()
     return redirect('view_movie_admin')
 
+@staff_only
 def edit_movie(request,id):
     if not request.user.is_authenticated:
         return redirect('admin_login')
@@ -162,6 +200,7 @@ def edit_movie(request,id):
         data.hero_name = p
         data.heroin_name = rt
         data.rdate = s
+        data.description = request.POST.get('description','').strip()
         try:
             data.save()
             error="no"
@@ -170,6 +209,7 @@ def edit_movie(request,id):
     d = {'data':data,'error':error}
     return render(request,'edit_movie.html',d)
 
+@staff_only
 def change_poster(request,id):
     if not request.user.is_authenticated:
         return redirect('login_page')
@@ -186,6 +226,7 @@ def change_poster(request,id):
     d = {'error': error,'data':data}
     return render(request,'change_poster.html',d)
 
+@staff_only
 def change_passwordadmin(request):
     if not request.user.is_authenticated:
         return redirect('user_login')
@@ -312,6 +353,7 @@ def view_review_user(request,id):
     d={'data':data,'data2':data2,'a':a}
     return render(request,'view_review_user.html',d)
 
+@staff_only
 def view_feedback(request):
     if not request.user.is_authenticated:
         return redirect('login_page')
@@ -320,6 +362,7 @@ def view_feedback(request):
     d = {'data':data,'data2':data2}
     return render(request,'view_feedback.html',d)
 
+@staff_only
 def delete_contact(request,id):
     if not request.user.is_authenticated:
         return redirect('login_page')
@@ -327,6 +370,7 @@ def delete_contact(request,id):
     feedback.delete()
     return redirect('view_feedback')
 
+@staff_only
 def delete_feedback(request,id):
     if not request.user.is_authenticated:
         return redirect('login_page')
@@ -334,23 +378,21 @@ def delete_feedback(request,id):
     feedback.delete()
     return redirect('view_feedback')
 
+@staff_only
 def view_review_admin(request,id):
-    data=Movie.objects.get(id=id)
-    data2 = Review.objects.all()
-    a=0
-    b=0
-    for i in data2:
-        if int(i.rid) == id:
-            a = int(i.star) + a
-            b += 1
-    a = a//b if b else 0
-    d = {'data':data,'data2':data2,'a':a}
+    data = Movie.objects.get(id=id)
+    reviews = Review.objects.filter(rid=str(id)).order_by('-id')
+    stars = [int(r.star) for r in reviews if str(r.star).isdigit()]
+    avg = round(sum(stars) / len(stars), 1) if stars else None
+    d = {'data': data, 'reviews': reviews, 'avg': avg,
+         'stars_pct': int(avg * 20) if avg else 0, 'count': len(reviews)}
     return render(request,'view_review_admin.html',d)
 
 import pandas as pd
 import difflib  # NEW: import difflib
 from .models import Review
 
+@staff_only
 def detect_review(request):
     data = Review.objects.all()
 
@@ -383,6 +425,7 @@ def detect_review(request):
 
 
 
+@staff_only
 def delete_review(request,id):
     data=Review.objects.get(id=id)
     data.delete()

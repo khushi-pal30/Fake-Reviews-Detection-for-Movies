@@ -1,44 +1,5 @@
 {% if hero %}
-{% with m=hero.movie %}
-<section class="hero" {% if m.image %}style="--poster: url('{{ m.image.url }}')"{% endif %} aria-labelledby="hero-title">
-  <div class="hero__bg" aria-hidden="true"></div>
-  <div class="hero__grid">
-    <span class="poster">
-      <span class="poster__ph">{{ m.movi_name }}</span>
-      {% if m.image %}<img src="{{ m.image.url }}" alt="Poster of {{ m.movi_name }}" onerror="this.style.display='none'">{% endif %}
-    </span>
-    <div>
-      <div class="chips">
-        <span class="chip chip--accent">{% if hero.upcoming %}Coming soon{% else %}Latest release{% endif %}</span>
-        <span class="chip">{% if hero.release %}{{ hero.release|date:"j F Y" }}{% else %}{{ m.rdate }}{% endif %}</span>
-      </div>
-      <h1 id="hero-title">{{ m.movi_name }}</h1>
-      <dl class="credits">
-        <dt>Actor</dt><dd>{{ m.hero_name }}</dd>
-        <dt>Actress</dt><dd>{{ m.heroin_name }}</dd>
-      </dl>
-      <div class="rating-line">
-        {% if hero.avg %}
-          <span class="stars" style="--pct: {{ hero.stars_pct }}%" role="img" aria-label="Rated {{ hero.avg }} out of 5"></span>
-          <strong>{{ hero.avg }} / 5</strong>
-          <span>from {{ hero.count }} review{{ hero.count|pluralize }}</span>
-        {% else %}
-          <span>No reviews yet. {% if request.user.is_authenticated %}Be the first to write one.{% else %}Log in to write the first one.{% endif %}</span>
-        {% endif %}
-      </div>
-      <div class="btn-row">
-        {% if request.user.is_authenticated %}
-          <a class="btn-site btn-site--primary" href="{% url 'add_review_user' m.id %}">Write a review</a>
-          <a class="btn-site btn-site--ghost" href="{% url 'view_review_user' m.id %}">Read reviews</a>
-        {% else %}
-          <a class="btn-site btn-site--primary" href="{% url 'login_page' %}">Log in to review</a>
-          <a class="btn-site btn-site--ghost" href="{% url 'signup' %}">Create an account</a>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-</section>
-{% endwith %}
+{% include '_movie_hero.html' with show_latest=True %}
 
 {% if rest %}
 <section class="movies" aria-labelledby="recent-title">

@@ -1,72 +1,49 @@
-{% include 'admin_navigation.html' %}
+{% include 'admin_navigation.html' with page_title='Feedback' %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Feedback and messages</h1>
+      <p>What users and visitors have sent you.</p>
+    </div>
+  </div>
 
-{% load static %}
+  <h2 class="subhead" style="margin-top:0">Feedback from users</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Feedback</th><th class="actions">Action</th></tr></thead>
+      <tbody>
+        {% for i in data %}
+        <tr>
+          <td class="title">{{ i.feedback_name }}</td>
+          <td>{{ i.feedback_email }}</td>
+          <td>{{ i.feedback_contact }}</td>
+          <td class="wide">{{ i.feedback_comment }}</td>
+          <td class="actions"><a class="btn-site btn-site--danger" href="{% url 'delete_feedback' i.id %}" onclick="return confirm('Delete this feedback?')">Delete</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="table-empty">No feedback yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 
-{% block body %}
-
-<marquee behavior="alternate" style="font-family: 'Monotype Corsiva'; font-size:25px; color:darkcyan; background-color:black; font-weight:bold; margin-top:1%">
-     Feedback Detail
-</marquee>
-<hr>
-
-<div class="container-fluid">
-<table class="table table-hover " id="example">
-    <thead>
-    <tr style="background-color: lightgreen; color : black">
-        <th>S. No.</th>
-        <th>Full Name</th>
-        <th>Email ID</th>
-        <th>Contact</th>
-        <th>Feedback</th>
-        <th>Action</th>
-    </tr>
-    </thead>
-    <tbody style="background-color:lightblue; color: black">
-    {% for i in data %}
-    <tr>
-        <td>{{forloop.counter}}</td>
-        <td>{{i.feedback_name}}</td>
-        <td>{{i.feedback_email}}</td>
-        <td>{{i.feedback_contact}}</td>
-        <td>{{i.feedback_comment}}</td>
-        <td><a href="{% url 'delete_feedback' i.id %}" class="btn btn-danger" onclick="return confirm('Are you Sure?')">Delete</a> </td>
-    </tr>
-    {% endfor %}
-    </tbody>
-</table>
-</div>
-
-
-<marquee behavior="alternate" style="font-family: 'Monotype Corsiva'; font-size:25px; color:darkcyan; background-color:black; font-weight:bold; margin-top:1%">
-     Contact Detail
-</marquee>
-<hr>
-
-<div class="container-fluid">
-<table class="table table-hover " id="example">
-    <thead>
-    <tr style="background-color: lightgreen; color : black">
-        <th>S. No.</th>
-        <th>Full Name</th>
-        <th>Email ID</th>
-        <th>Contact</th>
-        <th>Feedback</th>
-        <th>Action</th>
-    </tr>
-    </thead>
-    <tbody style="background-color:lightblue; color: black">
-    {% for i in data2 %}
-    <tr>
-        <td>{{forloop.counter}}</td>
-        <td>{{i.con_name}}</td>
-        <td>{{i.con_email}}</td>
-        <td>{{i.con_mobile}}</td>
-        <td>{{i.con_purpose}}</td>
-        <td><a href="{% url 'delete_contact' i.id %}" class="btn btn-danger" onclick="return confirm('Are you Sure?')">Delete</a> </td>
-    </tr>
-    {% endfor %}
-    </tbody>
-</table>
-</div>
-
-{% endblock %}
+  <h2 class="subhead">Messages from the contact page</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Purpose</th><th class="actions">Action</th></tr></thead>
+      <tbody>
+        {% for i in data2 %}
+        <tr>
+          <td class="title">{{ i.con_name }}</td>
+          <td>{{ i.con_email }}</td>
+          <td>{{ i.con_mobile }}</td>
+          <td class="wide">{{ i.con_purpose }}</td>
+          <td class="actions"><a class="btn-site btn-site--danger" href="{% url 'delete_contact' i.id %}" onclick="return confirm('Delete this message?')">Delete</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="table-empty">No messages yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</main>

@@ -1,56 +1,54 @@
-{% load static %}
+{% include 'admin_navigation.html' with page_title='Edit movie' %}
+<main class="page page--form">
+  <div class="page-head">
+    <div>
+      <h1>Edit movie</h1>
+      <p>{{ data.movi_name }}</p>
+    </div>
+  </div>
 
-{% include 'admin_navigation.html' %}
+  {% if error == "no" %}
+  <div class="notice notice--ok" role="status">Saved. Taking you to the movie list. <a href="{% url 'view_movie_admin' %}">Go now</a></div>
+  <script>setTimeout(function () { window.location = '{% url "view_movie_admin" %}'; }, 1500);</script>
+  {% elif error == "yes" %}
+  <div class="notice notice--error" role="alert">The changes could not be saved. Check the fields and try again.</div>
+  {% endif %}
 
-<marquee behavior="alternate" style="font-family: 'Monotype Corsiva'; font-size:25px; color:darkcyan; background-color:black; font-weight:bold; margin-top:1%">
-    Edit Movie Detail
-</marquee>
-<hr>
-<form class="container mt-5" onsubmit="return checkpass();" name="signup" method="post" enctype="multipart/form-data">
+  <form class="panel" method="post" enctype="multipart/form-data">
     {% csrf_token %}
-
-    <div class="form-row">
-        <div class="form-group col-md-12" >
-            <label>Movie Name:</label>
-            <input type="text" class="form-control" name="roomno" value="{{data.movi_name}}" required>
+    <div class="form-grid">
+      <div class="field field--wide">
+        <label for="roomno">Movie name</label>
+        <input type="text" id="roomno" name="roomno" value="{{ data.movi_name }}" required>
+      </div>
+      <div class="field">
+        <label for="hero">Actor</label>
+        <input type="text" id="hero" name="hero" value="{{ data.hero_name }}" required>
+      </div>
+      <div class="field">
+        <label for="heroin">Actress</label>
+        <input type="text" id="heroin" name="heroin" value="{{ data.heroin_name }}" required>
+      </div>
+      <div class="field">
+        <label for="rdate">Release date</label>
+        <input type="date" id="rdate" name="rdate" value="{{ data.rdate }}" required>
+      </div>
+      <div class="field">
+        <span class="sr-label" style="font-weight:600;font-size:.95rem">Poster</span>
+        <div class="poster-preview">
+          {% if data.image %}<img class="thumb" src="{{ data.image.url }}" alt="Current poster">{% else %}<span class="thumb"></span>{% endif %}
+          <p><a href="{% url 'change_poster' data.id %}">Change poster</a></p>
         </div>
+      </div>
+      <div class="field field--wide">
+        <label for="description">Story</label>
+        <textarea id="description" name="description">{{ data.description }}</textarea>
+        <p class="hint">Shown on the home page and the movie page.</p>
+      </div>
     </div>
-    <div class="form-row">
-        <div class="form-group col-md-6" >
-            <label>Hero:</label>
-            <input type="text" class="form-control" name="hero" value="{{data.hero_name}}" required>
-        </div>
-        <div class="form-group col-md-6" >
-            <label>Heroin:</label>
-             <input type="text" class="form-control" name="heroin" value="{{data.heroin_name}}" required>
-        </div>
+    <div class="form-actions">
+      <button type="submit" class="btn-site btn-site--primary">Save changes</button>
+      <a class="btn-site btn-site--line" href="{% url 'view_movie_admin' %}">Cancel</a>
     </div>
-
-    <div class="form-row">
-        <div class="form-group col-md-6" >
-            <label>Relies Date:</label>
-            <input type="date" class="form-control" name="rdate" value="{{data.rdate}}" required>
-        </div>
-        <div class="form-group col-md-3" >
-            <td><img src="{{data.image.url}}" style="100px ; height : 100px; width : 270px; border-radius:10%"></td>
-        </div>
-         <div class="form-group col-md-3" >
-             <td><a href="{% url 'change_poster' data.id %}"><br><br><font face="mv boli" size="5">Change Image</font></a></td>
-        </div>
-    </div>
-
-<input type="submit" value="Submit" class="btn btn-primary my-3" style="width:250px">
-</form>
-
-{% if error == "no" %}
-<script>
-    alert("Movie Detail Updated Successfully")
-    window.location = ('{% url 'view_movie_admin' %}')
-</script>
-{% endif %}
-
-{% if error == "yes" %}
-<script>
-    alert("Something Wrong, Try Again...")
-</script>
-{% endif %}
+  </form>
+</main>

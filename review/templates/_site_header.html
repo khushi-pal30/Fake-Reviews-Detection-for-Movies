@@ -19,6 +19,7 @@
         <a href="{% url 'admin_home' %}" {% if page == 'admin_home' %}aria-current="page"{% endif %}>Home</a>
         <a href="{% url 'view_user' %}" {% if page == 'view_user' %}aria-current="page"{% endif %}>Users</a>
         <a href="{% url 'view_movie_admin' %}" {% if page == 'view_movie_admin' %}aria-current="page"{% endif %}>Movies</a>
+        <a href="{% url 'detect_review' %}" {% if page == 'detect_review' %}aria-current="page"{% endif %}>Detect reviews</a>
         <a href="{% url 'view_feedback' %}" {% if page == 'view_feedback' %}aria-current="page"{% endif %}>Feedback</a>
         <a href="{% url 'change_passwordadmin' %}" {% if page == 'change_passwordadmin' %}aria-current="page"{% endif %}>Change password</a>
         <a href="{% url 'logout' %}">Log out</a>

@@ -1,23 +1,50 @@
-{% load static %}
-{% include 'admin_navigation.html' %}
+{% include 'admin_navigation.html' with page_title='Admin dashboard' %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Admin dashboard</h1>
+      <p>Add movies, check reviews and read messages from visitors.</p>
+    </div>
+  </div>
 
-<style>
-    .main{
-    border:2px solid blue;
-    height:450px;
-    background-image:url({% static 'images/images.jpg' %});
-    background-size:100% 100%;
-    animation: demo 20s infinite linear;
-    }
-    @keyframes demo{
-    20%{background-image:url({% static 'images/baahubali-2.webp' %});}
-    40%{background-image:url({% static 'images/Sikandar-2-306x393.jpeg' %});}
-    60%{background-image:url({% static 'images/Bhaagh Milkha Bhaag.jpg' %});}
-    80%{background-image:url({% static 'images/Housefull-5-1-306x393.jpg' %});}
-    100%{background-image:url({% static 'images/kesari2.jpg' %});}
-    }
-</style>
+  <section class="panel sync" aria-labelledby="sync-title">
+    <div>
+      <h2 id="sync-title">New releases come in by themselves</h2>
+      {% if not sync.configured %}
+        <p class="notice notice--error" style="margin:8px 0 0">Add <code>TMDB_API_KEY</code> to <code>review/.env</code> to turn this on.</p>
+      {% else %}
+        <p class="sync__text{% if sync.failed %} sync__text--failed{% endif %}">{{ sync.text }}</p>
+      {% endif %}
+    </div>
+    <form method="post" action="{% url 'sync_movies' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn-site btn-site--dark" {% if not sync.configured or sync.running %}disabled{% endif %}>Sync now</button>
+    </form>
+  </section>
 
-<div class="container-fluid main">
+  <div class="stats">
+    <a class="stat" href="{% url 'view_movie_admin' %}"><b>{{ movie_count }}</b><span>Movies</span></a>
+    <a class="stat" href="{% url 'view_user' %}"><b>{{ user_count }}</b><span>Users</span></a>
+    <a class="stat" href="{% url 'detect_review' %}"><b>{{ review_count }}</b><span>Reviews</span></a>
+    <a class="stat" href="{% url 'view_feedback' %}"><b>{{ message_count }}</b><span>Feedback and messages</span></a>
+  </div>
 
-</div>
+  <h2 class="subhead">Latest reviews</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Movie</th><th>Reviewer</th><th>Stars</th><th>Review</th></tr></thead>
+      <tbody>
+        {% for r in recent_reviews %}
+        <tr>
+          <td class="title">{{ r.mname }}</td>
+          <td>{{ r.rname }}<div class="sub">{{ r.remail }}</div></td>
+          <td class="num">{{ r.star }} / 5</td>
+          <td class="wide">{{ r.review }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="table-empty">No reviews yet. They will appear here as users write them.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</main>

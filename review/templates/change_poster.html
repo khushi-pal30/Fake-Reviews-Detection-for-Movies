@@ -1,52 +1,36 @@
-{% load static %}
+{% include 'admin_navigation.html' with page_title='Change poster' %}
+<main class="page page--form">
+  <div class="page-head">
+    <div>
+      <h1>Change poster</h1>
+      <p>{{ data.movi_name }}. Use a vertical poster (2:3) so it is not cropped.</p>
+    </div>
+  </div>
 
-{% include 'admin_navigation.html' %}
+  {% if error == "no" %}
+  <div class="notice notice--ok" role="status">Poster updated. Taking you to the movie list. <a href="{% url 'view_movie_admin' %}">Go now</a></div>
+  <script>setTimeout(function () { window.location = '{% url "view_movie_admin" %}'; }, 1500);</script>
+  {% elif error == "yes" %}
+  <div class="notice notice--error" role="alert">The poster could not be saved. Try another image.</div>
+  {% endif %}
 
-<marquee behavior="alternate" style="font-family: 'Monotype Corsiva'; font-size:25px; color:lightgreen; background-color:black; font-weight:bold; margin-top:1%">
-   Change Poster Of Movie
-</marquee>
-<hr>
-<form class="container mt-5" method="post" enctype="multipart/form-data">
+  <form class="panel" method="post" enctype="multipart/form-data">
     {% csrf_token %}
-
-    <div class="form-row">
-        <div class="form-group col-md-4" >
-            <label>Movie Name:</label>
-            <input type="text" readonly class="form-control" name="room_no" value="{{data.movi_name}}">
+    <div class="form-grid">
+      <div class="field field--wide">
+        <span style="font-weight:600;font-size:.95rem">Current poster</span>
+        <div class="poster-preview">
+          {% if data.image %}<img class="thumb" src="{{ data.image.url }}" alt="Current poster of {{ data.movi_name }}" style="width:140px">{% else %}<span class="thumb" style="width:140px"></span>{% endif %}
         </div>
-        <div class="form-group col-md-8" >
-            <img src="{{data.image.url}}" style="100px ; height : 250px; width : 450px; border-radius:10%">
-        </div>
+      </div>
+      <div class="field field--wide">
+        <label for="image">New poster</label>
+        <input type="file" id="image" name="image" accept="image/*" required>
+      </div>
     </div>
-
-
-
-    <div class="form-row">
-
-        <div class="form-group col-md-12" >
-            <label>Movie Poster:</label>
-            <input type="file" class="form-control" name="image"  required>
-        </div>
+    <div class="form-actions">
+      <button type="submit" class="btn-site btn-site--primary">Save poster</button>
+      <a class="btn-site btn-site--line" href="{% url 'edit_movie' data.id %}">Cancel</a>
     </div>
-
-    </div>
-<input type="submit" value="Submit" class="btn btn-primary my-3" style="width:200px">
-</form>
-
-
-{% if error == "no" %}
-<script>
-    alert("Room Image Updated Successfully")
-    window.location = ('{% url 'view_movie_admin' %}')
-</script>
-{% endif %}
-
-{% if error == "yes" %}
-<script>
-    alert("Somthing Wrong, Try Again...")
-</script>
-{% endif %}
-
-
-
-
+  </form>
+</main>

@@ -34,6 +34,8 @@ urlpatterns = [
     path('view_review_admin\<int:id>', view_review_admin,name="view_review_admin"),
     path('detect_review', detect_review,name="detect_review"),
     path('delete_review\<int:id>', delete_review,name="delete_review"),
+    path('movie/<int:id>', movie_detail,name="movie_detail"),
+    path('sync_movies', sync_movies,name="sync_movies"),
     path('contact', contact,name="contact"),
     
 

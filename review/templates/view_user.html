@@ -1,46 +1,32 @@
-{% include 'admin_navigation.html' %}
+{% include 'admin_navigation.html' with page_title='Users' %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Users</h1>
+      <p>{{ data|length }} registered user{{ data|length|pluralize }}.</p>
+    </div>
+  </div>
 
-{% load static %}
-
-{% block body %}
-
-<marquee behavior="alternate" style="font-family: 'Monotype Corsiva'; font-size:25px; color:darkcyan; background-color:black; font-weight:bold; margin-top:1%">
-    All Users
-</marquee>
-<hr>
-
-<div class="container-fluid">
-<table class="table table-hover " id="example">
-    <thead>
-    <tr style="background-color: lightgreen; color : black">
-        <th>S. No.</th>
-        <th>Full Name</th>
-        <th>Email ID</th>
-        <th>Contact</th>
-        <th>Gender</th>
-        <th>DOB</th>
-        <th>Address</th>
-        <th>Image</th>
-        <th>Action</th>
-    </tr>
-    </thead>
-    <tbody style="background-color:yellow; color: black">
-    {% for i in data %}
-    <tr>
-        <td>{{forloop.counter}}</td>
-        <td>{{i.user.first_name}} {{i.user.last_name}}</td>
-        <td>{{i.user.username}}</td>
-        <td>{{i.mobile}}</td>
-        <td>{{i.gender}}</td>
-        <td>{{i.dob}}</td>
-        <td>{{i.address}}</td>
-        <td><img src="{{i.image.url}}" style="100px ; height : 100px ; border-radius:50%"></td>
-        <td><a href="{% url 'delete_user' i.user.id %}" class="btn btn-danger" onclick="return confirm('Are you Sure?')">Delete</a> </td>
-    </tr>
-    {% endfor %}
-    </tbody>
-</table>
-</div>
-
-{% endblock %}
-
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Photo</th><th>Name</th><th>Contact</th><th>Gender</th><th>Date of birth</th><th>Address</th><th class="actions">Action</th></tr>
+      </thead>
+      <tbody>
+        {% for i in data %}
+        <tr>
+          <td>{% if i.image %}<img class="avatar" src="{{ i.image.url }}" alt="" loading="lazy">{% else %}<span class="avatar"></span>{% endif %}</td>
+          <td><span class="title">{{ i.user.first_name }} {{ i.user.last_name }}</span><div class="sub">{{ i.user.username }}</div></td>
+          <td>{{ i.mobile }}</td>
+          <td>{{ i.gender }}</td>
+          <td class="num">{{ i.dob|date:"j M Y" }}</td>
+          <td class="wide">{{ i.address }}</td>
+          <td class="actions"><a class="btn-site btn-site--danger" href="{% url 'delete_user' i.user.id %}" onclick="return confirm('Delete {{ i.user.first_name|escapejs }}? Their account will be removed.')">Delete</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="table-empty">No users have signed up yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</main>

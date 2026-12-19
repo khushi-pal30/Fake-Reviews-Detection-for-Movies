@@ -1,33 +1,42 @@
-{% load static %}
-
-{% block body %}
-{% include 'admin_navigation.html' %}
-
-<div class="container mt-4">
-<div class="row">
-    {% for i in data %}
-
-    <div class="card float col-3 mt-3 mb-2 " style="width:300px">
-        <h3><font face="mv boli" size="5">Movie: {{i.movi_name}}</font></h3>
-        <img class="card-img-top" src="{{i.image.url}}" alt="Card image" height="200px">
-        <div class="card-body">
-          <h4 class="card-title">Actor :{{i.hero_name }}</h4>
-          <h5 class="card-title">Actresses: {{i.heroin_name}}</h5>
-
-            <div class="form-row">
-                <div class="form-group col-md-12" >
-                    <p class="card-text">Release Date:{{i.rdate}}</p>
-                </div>
-
-            </div>
-          <a href="{% url 'edit_movie' i.id %}" class="btn btn-primary">Manage</a> | <a href="{% url 'delete_movie' i.id %}" class="btn btn-danger" onclick="return confirm('Are you sure?')">Delete</a>
-            <a href="{% url 'view_review_admin' i.id %}" style="margin-top:10px;" class="btn btn-dark">View All Review</a>   <a href="{% url 'detect_review' %}" style="margin-top:10px;" class="btn btn-dark">Detect Review</a>
-        </div>
+{% include 'admin_navigation.html' with page_title='Movies' %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Movies</h1>
+      <p>{{ cards|length }} movie{{ cards|length|pluralize }}, newest release first.</p>
     </div>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-{% endfor %}
-    </div>
-</div>
-{% endblock %}
+  </div>
 
-
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Poster</th><th>Movie</th><th>Released</th><th>Rating</th><th class="actions">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for c in cards %}
+        <tr>
+          <td>
+            {% if c.movie.image %}<img class="thumb" src="{{ c.movie.image.url }}" alt="" loading="lazy">{% else %}<span class="thumb"></span>{% endif %}
+          </td>
+          <td class="wide">
+            <a class="title" href="{% url 'movie_detail' c.movie.id %}">{{ c.movie.movi_name }}</a>
+            <div class="sub">{{ c.movie.hero_name }}{% if c.movie.hero_name and c.movie.heroin_name %}, {% endif %}{{ c.movie.heroin_name }}</div>
+            <div class="sub">{% if c.movie.description %}{{ c.movie.description|truncatechars:90 }}{% else %}<span class="none">No story added yet</span>{% endif %}</div>
+          </td>
+          <td class="num">{% if c.release %}{{ c.release|date:"j M Y" }}{% else %}{{ c.movie.rdate }}{% endif %}{% if c.upcoming %}<div class="sub">Coming soon</div>{% endif %}</td>
+          <td class="num">
+            {% if c.avg %}<span class="stars" style="--pct: {{ c.stars_pct }}%" role="img" aria-label="Rated {{ c.avg }} out of 5"></span><div class="sub">{{ c.avg }} from {{ c.count }}</div>{% else %}<span class="sub">No reviews</span>{% endif %}
+          </td>
+          <td class="actions">
+            <a class="btn-site btn-site--line" href="{% url 'view_review_admin' c.movie.id %}">Reviews</a>
+            <a class="btn-site btn-site--solid" href="{% url 'edit_movie' c.movie.id %}">Edit</a>
+            <a class="btn-site btn-site--danger" href="{% url 'delete_movie' c.movie.id %}" onclick="return confirm('Delete {{ c.movie.movi_name|escapejs }} and its movie page? This cannot be undone.')">Delete</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="table-empty">No movies yet. Add the first one to show it on the home page.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</main>
