@@ -8,7 +8,7 @@ class Signup(models.Model):
     gender = models.CharField(max_length=10,null=True)
     dob = models.DateField()
     address = models.CharField(max_length=50,null=True)
-    def _str_(self):
+    def __str__(self):
         return self.user.username
 
 class Movie(models.Model):
@@ -28,12 +28,10 @@ class Review(models.Model):
     rname = models.CharField(max_length=30, null=True)
     remail = models.CharField(max_length=30, null=True)
     rid = models.CharField(max_length=30, null=True)
-def __str__(self):
-        return f"{self.mname} - {self.review}"
-def __str__(self):
-        # Return a meaningful string representation of the review object
-    return f'Review by {self.rname} for {self.mname}: {self.review}'
-    
+
+    def __str__(self):
+        return f'Review by {self.rname} for {self.mname}: {self.review}'
+
 class Feedback(models.Model):
     feedback_name = models.CharField(max_length=20,null=True)
     feedback_contact = models.CharField(max_length=30, null=True)
