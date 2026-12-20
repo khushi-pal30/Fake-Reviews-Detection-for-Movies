@@ -1,14 +1,3 @@
-"""Pull new movie releases from TMDB so the admin does not have to add every movie by hand.
-
-Settings are read from review/.env (or real environment variables):
-    TMDB_API_KEY      required. Either the v3 "API Key" or the v4 "Read Access Token".
-    TMDB_REGION       default IN   (country whose release dates are used)
-    TMDB_LANGUAGE     default hi   (original language of the movies; leave empty for all languages)
-    TMDB_DAYS_BACK    default 45   (how far back to look for releases)
-    TMDB_DAYS_AHEAD   default 30   (how far ahead to look for upcoming releases)
-    TMDB_MAX_MOVIES   default 20   (most new movies added in one run)
-    TMDB_AUTO_SYNC    default True (sync in the background when the home page is opened)
-"""
 import difflib
 import logging
 import re
@@ -44,6 +33,8 @@ def _settings():
         'days_ahead': int(config('TMDB_DAYS_AHEAD', default=30)),
         'max_movies': int(config('TMDB_MAX_MOVIES', default=20)),
         'auto': config('TMDB_AUTO_SYNC', default=True, cast=bool),
+        'backlog_days_back': int(config('TMDB_BACKLOG_DAYS_BACK', default=1825)),   # ~5 years
+        'backlog_max_movies': int(config('TMDB_BACKLOG_MAX_MOVIES', default=300)),
     }
 
 
@@ -95,13 +86,13 @@ def _find_local(title, release):
     return None
 
 
-def _import_releases(cfg):
+def _import_releases(cfg, days_back, days_ahead, max_movies, max_pages):
     today = date.today()
     params = {
         'region': cfg['region'],
         'with_release_type': '2|3',                       # theatrical releases
-        'release_date.gte': (today - timedelta(days=cfg['days_back'])).isoformat(),
-        'release_date.lte': (today + timedelta(days=cfg['days_ahead'])).isoformat(),
+        'release_date.gte': (today - timedelta(days=days_back)).isoformat(),
+        'release_date.lte': (today + timedelta(days=days_ahead)).isoformat(),
         'sort_by': 'primary_release_date.desc',
         'language': 'en-US',
     }
@@ -109,10 +100,10 @@ def _import_releases(cfg):
         params['with_original_language'] = cfg['language']
 
     result = {'added': 0, 'updated': 0, 'skipped': 0}
-    for page in (1, 2):
+    for page in range(1, max_pages + 1):
         data = _get(cfg, '/discover/movie', page=page, **params)
         for item in data.get('results', []):
-            if result['added'] >= cfg['max_movies']:
+            if result['added'] >= max_movies:
                 return result
             try:
                 _import_one(cfg, item, result)
@@ -190,45 +181,89 @@ def _fill_missing_stories(cfg):
 
 
 def run_sync():
-    """Run one full sync. Returns {'added','updated','skipped'} or {'error': text}."""
+    """Run one regular sync (new and upcoming releases only). Returns {'added','updated','skipped'} or {'error': text}."""
     cfg = _settings()
     if not cfg['key']:
         return {'error': 'TMDB_API_KEY is missing in review/.env.'}
     try:
-        result = _import_releases(cfg)
+        result = _import_releases(cfg, cfg['days_back'], cfg['days_ahead'], cfg['max_movies'], max_pages=2)
         result['updated'] += _fill_missing_stories(cfg)
     except TMDBError as e:
         return {'error': str(e)}
     return result
 
 
-# ---------- background sync (so the home page never waits) ----------
-
-_lock = threading.Lock()
-STATE = {'running': False, 'started_at': 0.0, 'finished_at': None, 'result': None}
-
-
-def _worker():
+def run_backlog_sync():
+    """One-off, bigger pull covering many past years, for loading the whole catalogue at once."""
+    cfg = _settings()
+    if not cfg['key']:
+        return {'error': 'TMDB_API_KEY is missing in review/.env.'}
     try:
-        result = run_sync()
-    except Exception:
-        log.exception('TMDB sync crashed')
-        result = {'error': 'Sync stopped unexpectedly. See the server log.'}
-    finally:
-        close_old_connections()
-    STATE.update(running=False, finished_at=datetime.now(), result=result)
+        result = _import_releases(cfg, cfg['backlog_days_back'], 0, cfg['backlog_max_movies'], max_pages=30)
+        result['updated'] += _fill_missing_stories(cfg)
+    except TMDBError as e:
+        return {'error': str(e)}
+    return result
+
+
+# ---------- background sync (so the admin never has to wait on the page) ----------
+
+def _make_runner(run_fn, label):
+    """Builds the (lock, state, start, status) quartet for one kind of sync, with no copy-paste bugs between them."""
+    lock = threading.Lock()
+    state = {'running': False, 'started_at': 0.0, 'finished_at': None, 'result': None}
+
+    def worker():
+        try:
+            result = run_fn()
+        except Exception:
+            log.exception('TMDB %s crashed', label)
+            result = {'error': 'Sync stopped unexpectedly. See the server log.'}
+        finally:
+            close_old_connections()
+        state.update(running=False, finished_at=datetime.now(), result=result)
+
+    def start(force=False, min_gap_seconds=0):
+        with lock:
+            if state['running']:
+                return False
+            if not force and time.time() - state['started_at'] < min_gap_seconds:
+                return False
+            state.update(running=True, started_at=time.time())
+        threading.Thread(target=worker, daemon=True).start()
+        return True
+
+    def get_status(idle_text, running_text):
+        r = state['result']
+        if state['running']:
+            text = running_text
+        elif r is None:
+            text = idle_text
+        elif r.get('error'):
+            text = 'Last %s failed: %s' % (label, r['error'])
+        else:
+            text = 'Last %s %s: %d new, %d updated, %d already there.' % (
+                label, state['finished_at'].strftime('%d %b, %H:%M'), r['added'], r['updated'], r['skipped'])
+        return {'running': state['running'], 'failed': bool(r and r.get('error')) and not state['running'], 'text': text}
+
+    return state, start, get_status
+
+
+_quick_state, _start_quick, _quick_status = _make_runner(run_sync, 'sync')
+_backlog_state, _start_backlog, _backlog_status = _make_runner(run_backlog_sync, 'import')
+
+# kept for backward compatibility with anything that read the old name directly
+STATE = _quick_state
 
 
 def start_background_sync(force=False):
-    """Start a sync in a background thread. Returns False if one is running or it ran recently."""
-    with _lock:
-        if STATE['running']:
-            return False
-        if not force and time.time() - STATE['started_at'] < AUTO_SYNC_EVERY_HOURS * 3600:
-            return False
-        STATE.update(running=True, started_at=time.time())
-    threading.Thread(target=_worker, daemon=True).start()
-    return True
+    """Start the small, regular sync (new and upcoming releases). Skips if one ran recently, unless force=True."""
+    return _start_quick(force=force, min_gap_seconds=AUTO_SYNC_EVERY_HOURS * 3600)
+
+
+def start_backlog_sync(force=False):
+    """Start the one-off big import covering many past years. Meant to be triggered by hand, once."""
+    return _start_backlog(force=force)
 
 
 def maybe_auto_sync():
@@ -238,20 +273,18 @@ def maybe_auto_sync():
 
 
 def status():
-    """What the admin dashboard shows."""
-    r = STATE['result']
-    if STATE['running']:
-        text = 'A sync is running. Refresh this page in a minute.'
-    elif r is None:
-        text = 'Not synced since the server started. It runs on its own when someone opens the home page.'
-    elif r.get('error'):
-        text = 'Last sync failed: %s' % r['error']
-    else:
-        text = 'Last sync %s: %d new, %d updated, %d already there.' % (
-            STATE['finished_at'].strftime('%d %b, %H:%M'), r['added'], r['updated'], r['skipped'])
-    return {
-        'configured': bool(_settings()['key']),
-        'running': STATE['running'],
-        'failed': bool(r and r.get('error')) and not STATE['running'],
-        'text': text,
-    }
+    """What the admin dashboard shows for the regular sync."""
+    out = _quick_status(
+        idle_text='Not synced since the server started. It runs on its own when someone opens the home page.',
+        running_text='A sync is running. Refresh this page in a minute.')
+    out['configured'] = bool(_settings()['key'])
+    return out
+
+
+def backlog_status():
+    """What the admin dashboard shows for the one-off backlog import."""
+    out = _backlog_status(
+        idle_text='Not run yet. This pulls movies from the past few years in one go, so you do not have to add old movies by hand.',
+        running_text='Importing older movies. This can take a few minutes for a few years of movies; refresh this page to check.')
+    out['configured'] = bool(_settings()['key'])
+    return out

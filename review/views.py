@@ -119,6 +119,7 @@ def admin_home(request):
         'message_count': Feedback.objects.count() + Contact.objects.count(),
         'recent_reviews': Review.objects.order_by('-id')[:6],
         'sync': tmdb.status(),
+        'backlog': tmdb.backlog_status(),
     }
     return render(request,'admin_home.html',context)
 
@@ -134,6 +135,12 @@ def logout(request):
 def sync_movies(request):
     if request.method == 'POST':
         tmdb.start_background_sync(force=True)
+    return redirect('admin_home')
+
+@staff_only
+def backlog_sync_movies(request):
+    if request.method == 'POST':
+        tmdb.start_backlog_sync(force=True)
     return redirect('admin_home')
 
 @staff_only

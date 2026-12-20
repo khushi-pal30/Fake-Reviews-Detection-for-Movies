@@ -22,6 +22,22 @@
     </form>
   </section>
 
+  <section class="panel sync" aria-labelledby="backlog-title">
+    <div>
+      <h2 id="backlog-title">Load all the old movies at once</h2>
+      {% if not backlog.configured %}
+        <p class="notice notice--error" style="margin:8px 0 0">Add <code>TMDB_API_KEY</code> to <code>review/.env</code> to turn this on.</p>
+      {% else %}
+        <p class="sync__text{% if backlog.failed %} sync__text--failed{% endif %}">{{ backlog.text }}</p>
+        <p class="hint">One-off import of the past few years, so you do not add old movies by hand. Run it once; the regular sync above keeps new releases coming after that.</p>
+      {% endif %}
+    </div>
+    <form method="post" action="{% url 'backlog_sync_movies' %}" onsubmit="return confirm('This can take a few minutes and may add a few hundred movies. Continue?');">
+      {% csrf_token %}
+      <button type="submit" class="btn-site btn-site--dark" {% if not backlog.configured or backlog.running %}disabled{% endif %}>Import older movies</button>
+    </form>
+  </section>
+
   <div class="stats">
     <a class="stat" href="{% url 'view_movie_admin' %}"><b>{{ movie_count }}</b><span>Movies</span></a>
     <a class="stat" href="{% url 'view_user' %}"><b>{{ user_count }}</b><span>Users</span></a>
