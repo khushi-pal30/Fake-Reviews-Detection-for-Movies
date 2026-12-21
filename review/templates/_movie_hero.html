@@ -25,7 +25,9 @@
         {% if m.heroin_name %}<dt>Actress</dt><dd>{{ m.heroin_name }}</dd>{% endif %}
       </dl>
       <div class="rating-line">
-        {% if hero.avg %}
+        {% if hero.upcoming %}
+          <span>Not released yet. Reviews open once the movie is out.</span>
+        {% elif hero.avg %}
           <span class="stars" style="--pct: {{ hero.stars_pct }}%" role="img" aria-label="Rated {{ hero.avg }} out of 5"></span>
           <strong>{{ hero.avg }} / 5</strong>
           <span>from {{ hero.count }} review{{ hero.count|pluralize }}</span>
@@ -34,7 +36,9 @@
         {% endif %}
       </div>
       <div class="btn-row">
-        {% if request.user.is_authenticated %}
+        {% if hero.upcoming %}
+          <span class="btn-site btn-site--soon">Releasing {% if hero.release %}{{ hero.release|date:"j F Y" }}{% else %}{{ m.rdate }}{% endif %}</span>
+        {% elif request.user.is_authenticated %}
           <a class="btn-site btn-site--primary" href="{% url 'add_review_user' m.id %}">Write a review</a>
           <a class="btn-site btn-site--ghost" href="{% url 'view_review_user' m.id %}">Read reviews</a>
         {% else %}

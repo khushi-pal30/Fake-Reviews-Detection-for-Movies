@@ -98,6 +98,13 @@
 
 </head>
 <body>
+{% if upcoming %}
+<div class="container" style="max-width:420px;text-align:center;">
+    <h2>Movie: {{data.movi_name}}</h2>
+    <p style="color:#fff;margin:20px 0;">This movie has not released yet ({{ data.rdate }}), so it cannot be reviewed yet. Please check back after release.</p>
+    <a href="{% url 'view_movie_user' %}" class="btn btn-secondary">Back to movies</a>
+</div>
+{% else %}
 <form action="" method="post">
     {% csrf_token %}
 <div class="container">
@@ -135,6 +142,7 @@
 </div>
 </div>
 </form>
+{% endif %}
 </body>
 </html>
 

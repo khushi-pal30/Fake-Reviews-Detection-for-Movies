@@ -292,3 +292,10 @@ body {
 .sync__text--failed { color: #8E241B; font-weight: 600; }
 .sync .btn-site[disabled] { opacity: .5; cursor: not-allowed; }
 .site-footer p.site-footer__credit { max-width: 1160px; margin: 0 auto; padding: 0 20px 28px; font-size: .88rem; color: #9AA3B5; }
+
+/* ---------- Upcoming movie: non-clickable "releasing on" label in place of review buttons ---------- */
+.btn-site--soon {
+  background: transparent; border-color: var(--mist); color: var(--muted);
+  cursor: default; font-weight: 600;
+}
+.hero .btn-site--soon { border-color: rgba(255, 255, 255, .35); color: #C9CFDB; }

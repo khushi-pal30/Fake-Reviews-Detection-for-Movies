@@ -329,7 +329,13 @@ def add_review_user(request,id):
     user=request.user
     data=Movie.objects.get(id=id)
     error=""
-    if request.method=='POST':
+    try:
+        upcoming = datetime.strptime(data.rdate, '%Y-%m-%d').date() > date.today()
+    except (TypeError, ValueError):
+        upcoming = False
+    if request.method=='POST' and upcoming:
+        return render(request,'add_review_user.html',{'data':data,'error':error,'upcoming':upcoming})
+    if request.method=='POST' and not upcoming:
         s=request.POST['star']
         r=request.POST['review']
         f=user.first_name+' '+user.last_name
@@ -344,7 +350,7 @@ def add_review_user(request,id):
             error="no"
         except:
             error="yes"
-    d={'data':data,'error':error}
+    d={'data':data,'error':error,'upcoming':upcoming}
     return render(request,'add_review_user.html',d)
 
 def view_review_user(request,id):
