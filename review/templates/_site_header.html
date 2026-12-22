@@ -6,6 +6,17 @@
       <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F5B301"/><path d="M8 17l5.5 5.5L24 10.5" fill="none" stroke="#3A2A00" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Detect Review
     </a>
+    <div class="site-search-wrap">
+      <form class="site-search" method="get" action="{% url 'search_movies' %}" role="search" autocomplete="off">
+        <label for="site-search-input" class="visually-hidden">Search movies</label>
+        <input type="search" id="site-search-input" name="q" placeholder="Search movies" value="{{ request.GET.q|default:'' }}"
+               autocomplete="off" role="combobox" aria-expanded="false" aria-controls="site-search-suggest" aria-autocomplete="list">
+        <button type="submit" aria-label="Search">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="14" y1="14" x2="18.5" y2="18.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </form>
+      <ul class="site-search-suggest" id="site-search-suggest" role="listbox" hidden></ul>
+    </div>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav class="site-nav" id="site-nav" aria-label="Main">
       {% if mode == 'user' %}
@@ -42,6 +53,114 @@
     b.addEventListener('click', function () {
       var open = n.classList.toggle('is-open');
       b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  })();
+</script>
+<script>
+  (function () {
+    var input = document.getElementById('site-search-input');
+    var list = document.getElementById('site-search-suggest');
+    if (!input || !list) return;
+
+    var timer = null, controller = null, items = [], active = -1, lastQuery = '';
+
+    function close() {
+      list.hidden = true;
+      list.innerHTML = '';
+      items = []; active = -1;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+    }
+
+    function render(results, query) {
+      list.innerHTML = '';
+      items = [];
+      active = -1;
+      if (!results.length) {
+        var empty = document.createElement('li');
+        empty.className = 'suggest-empty';
+        empty.textContent = 'No movies match \u201c' + query + '\u201d.';
+        list.appendChild(empty);
+        list.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+        return;
+      }
+      results.forEach(function (r, i) {
+        var li = document.createElement('li');
+        li.setAttribute('role', 'option');
+        li.id = 'site-search-option-' + i;
+        var a = document.createElement('a');
+        a.href = r.url;
+        a.tabIndex = -1;
+        var thumb;
+        if (r.image) {
+          thumb = document.createElement('img');
+          thumb.className = 'suggest-thumb';
+          thumb.src = r.image;
+          thumb.alt = '';
+          thumb.loading = 'lazy';
+        } else {
+          thumb = document.createElement('span');
+          thumb.className = 'suggest-thumb';
+        }
+        var text = document.createElement('span');
+        text.className = 'suggest-text';
+        var strong = document.createElement('strong');
+        strong.textContent = r.name;
+        var span = document.createElement('span');
+        span.textContent = (r.upcoming ? 'Releasing ' + r.release : r.cast) || r.release;
+        text.appendChild(strong);
+        text.appendChild(span);
+        a.appendChild(thumb);
+        a.appendChild(text);
+        li.appendChild(a);
+        list.appendChild(li);
+        items.push(li);
+      });
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    }
+
+    function setActive(i) {
+      items.forEach(function (li) { li.classList.remove('is-active'); li.setAttribute('aria-selected', 'false'); });
+      active = i;
+      if (active >= 0 && active < items.length) {
+        items[active].classList.add('is-active');
+        items[active].setAttribute('aria-selected', 'true');
+        input.setAttribute('aria-activedescendant', items[active].id);
+      } else {
+        input.removeAttribute('aria-activedescendant');
+      }
+    }
+
+    function fetchSuggestions(q) {
+      if (controller) controller.abort();
+      controller = new AbortController();
+      fetch('{% url "search_suggest" %}?q=' + encodeURIComponent(q), { signal: controller.signal })
+        .then(function (r) { return r.json(); })
+        .then(function (data) { if (input.value.trim() === q) render(data.results || [], q); })
+        .catch(function () {});
+    }
+
+    input.addEventListener('input', function () {
+      var q = input.value.trim();
+      lastQuery = q;
+      clearTimeout(timer);
+      if (!q) { close(); return; }
+      timer = setTimeout(function () { fetchSuggestions(q); }, 250);
+    });
+
+    input.addEventListener('keydown', function (e) {
+      if (list.hidden && e.key !== 'Escape') return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1 >= items.length ? 0 : active + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1 < 0 ? items.length - 1 : active - 1); }
+      else if (e.key === 'Enter') {
+        if (active >= 0 && items[active]) { e.preventDefault(); window.location = items[active].querySelector('a').href; }
+      } else if (e.key === 'Escape') { close(); }
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.site-search-wrap')) close();
     });
   })();
 </script>

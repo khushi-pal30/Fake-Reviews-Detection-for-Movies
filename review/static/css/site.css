@@ -317,3 +317,47 @@ body {
 .hero-dot.is-active:hover { background: var(--saffron); }
 .hero-dot:focus-visible { outline: 2px solid #8DBBFF; outline-offset: 2px; }
 @media (max-width: 720px) { .hero-slider__dots { bottom: 10px; } }
+
+/* ---------- Header search box with live suggestions ---------- */
+.site-search-wrap { position: relative; flex: 1 1 160px; min-width: 120px; max-width: 260px; }
+.site-search {
+  display: flex; align-items: center; gap: 4px;
+  background: rgba(255, 255, 255, .1); border-radius: 999px; padding: 5px 5px 5px 14px;
+}
+.site-search input {
+  flex: 1; min-width: 0; width: 100%; background: transparent; border: none; outline: none;
+  color: #fff; font: inherit; font-size: .95rem;
+}
+.site-search input::placeholder { color: #9AA3B5; }
+.site-search input::-webkit-search-cancel-button { filter: invert(1) brightness(1.6); }
+.site-search button {
+  display: flex; align-items: center; justify-content: center; flex: none;
+  width: 28px; height: 28px; border: none; border-radius: 50%;
+  background: rgba(255, 255, 255, .14); color: #fff; cursor: pointer;
+}
+.site-search button:hover { background: var(--saffron); color: var(--saffron-ink); }
+.site-search:focus-within { background: rgba(255, 255, 255, .16); }
+@media (max-width: 480px) { .site-search-wrap { flex-basis: 100%; order: 3; max-width: none; } }
+
+.site-search-suggest {
+  position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 60;
+  margin: 0; padding: 6px; list-style: none;
+  background: var(--card); color: var(--ink); border-radius: var(--radius);
+  box-shadow: 0 16px 40px rgba(18, 24, 38, .28); max-height: 70vh; overflow-y: auto;
+}
+.site-search-suggest[hidden] { display: none; }
+.site-search-suggest a {
+  display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 6px;
+  color: inherit; text-decoration: none;
+}
+.site-search-suggest li.is-active a, .site-search-suggest a:hover { background: #EEF0F4; }
+.suggest-thumb { flex: none; width: 34px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; background: #34406A; }
+.suggest-text { min-width: 0; }
+.suggest-text strong { display: block; font-size: .95rem; font-weight: 700; line-height: 1.25; }
+.suggest-text span { display: block; font-size: .82rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.suggest-empty { padding: 14px 10px; color: var(--muted); font-size: .9rem; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}

@@ -1,0 +1,18 @@
+{% if request.user.is_staff %}{% include 'admin_navigation.html' with page_title='Search' %}{% elif request.user.is_authenticated %}{% include 'user_navigation.html' with page_title='Search' %}{% else %}{% include 'navigation.html' with page_title='Search' %}{% endif %}
+<main class="movies">
+  <div class="section-head">
+    <h1>{% if query %}Search results for &ldquo;{{ query }}&rdquo;{% else %}Search movies{% endif %}</h1>
+    {% if query %}<p>{{ cards|length }} movie{{ cards|length|pluralize }} found.</p>{% else %}<p>Type a movie name, actor or actress above and press enter.</p>{% endif %}
+  </div>
+  {% if cards %}
+  <ul class="grid">
+    {% for c in cards %}{% include '_movie_card.html' with c=c actions=request.user.is_authenticated %}{% endfor %}
+  </ul>
+  {% elif query %}
+  <div class="empty">
+    <h2>No matches</h2>
+    <p>Nothing matched &ldquo;{{ query }}&rdquo;. Check the spelling, or try just the actor's name.</p>
+  </div>
+  {% endif %}
+</main>
+{% include 'footer.html' %}

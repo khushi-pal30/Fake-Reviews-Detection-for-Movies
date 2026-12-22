@@ -5,7 +5,8 @@ from .models import *
 import joblib 
 from datetime import date, datetime
 from functools import wraps
-from django.http import Http404
+from django.http import Http404, JsonResponse
+from django.urls import reverse
 from . import tmdb
 
 # Create your views here.
@@ -51,6 +52,36 @@ def build_movie_cards():
     # Newest release first. To order by "most recently added" instead, sort by c['movie'].id only.
     cards.sort(key=lambda c: (c['release'] or date.min, c['movie'].id), reverse=True)
     return cards
+
+def _matching_cards(q):
+    """Movie cards whose name, actor or actress contains q (case-insensitive)."""
+    if not q:
+        return []
+    ql = q.lower()
+    matches = []
+    for c in build_movie_cards():
+        m = c['movie']
+        haystack = ' '.join([m.movi_name or '', m.hero_name or '', m.heroin_name or '']).lower()
+        if ql in haystack:
+            matches.append(c)
+    return matches
+
+def search_movies(request):
+    q = request.GET.get('q', '').strip()
+    return render(request, 'search_movies.html', {'query': q, 'cards': _matching_cards(q)})
+
+def search_suggest(request):
+    q = request.GET.get('q', '').strip()
+    cards = _matching_cards(q)[:6]
+    data = [{
+        'url': reverse('movie_detail', args=[c['movie'].id]),
+        'name': c['movie'].movi_name,
+        'cast': ', '.join(filter(None, [c['movie'].hero_name, c['movie'].heroin_name])),
+        'image': c['movie'].image.url if c['movie'].image else '',
+        'upcoming': c['upcoming'],
+        'release': c['release'].strftime('%d %b %Y') if c['release'] else c['movie'].rdate,
+    } for c in cards]
+    return JsonResponse({'results': data})
 
 def movie_detail(request, id):
     card = next((c for c in build_movie_cards() if c['movie'].id == id), None)
