@@ -295,7 +295,25 @@ body {
 
 /* ---------- Upcoming movie: non-clickable "releasing on" label in place of review buttons ---------- */
 .btn-site--soon {
-  background: transparent; border-color: var(--mist); color: var(--muted);
+  background: #EAEDF2; border-color: #EAEDF2; color: #4B5468;
   cursor: default; font-weight: 600;
 }
-.hero .btn-site--soon { border-color: rgba(255, 255, 255, .35); color: #C9CFDB; }
+.hero .btn-site--soon { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .14); color: #E4E8F0; }
+
+/* ---------- Home page hero carousel (rotates through recent movies) ---------- */
+.hero-slider { position: relative; }
+.hero-slide { display: none; }
+.hero-slide.is-active { display: block; }
+.hero-slider__dots {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+  display: flex; gap: 9px; z-index: 2;
+}
+.hero-dot {
+  width: 9px; height: 9px; padding: 0; border: none; border-radius: 50%;
+  background: rgba(255, 255, 255, .35); cursor: pointer;
+}
+.hero-dot.is-active { background: var(--saffron); }
+.hero-dot:hover { background: rgba(255, 255, 255, .6); }
+.hero-dot.is-active:hover { background: var(--saffron); }
+.hero-dot:focus-visible { outline: 2px solid #8DBBFF; outline-offset: 2px; }
+@media (max-width: 720px) { .hero-slider__dots { bottom: 10px; } }

@@ -58,10 +58,23 @@ def movie_detail(request, id):
         raise Http404("Movie not found")
     return render(request, 'movie_detail.html', {'hero': card, 'page_title': card['movie'].movi_name})
 
+HOME_ROW_LIMIT = 10   # how many posters show under "More recent movies" before "See all movies" is needed
+HOME_HERO_SLIDES = 5  # how many movies rotate through the top banner
+
 def home_context():
     cards = build_movie_cards()
-    hero = next((c for c in cards if not c['upcoming']), cards[0] if cards else None)
-    return {'hero': hero, 'rest': [c for c in cards if c is not hero]}
+    if not cards:
+        return {'hero': None, 'slides': [], 'rest': [], 'more_count': 0}
+
+    # The banner's first slide is the newest released movie (not an upcoming one) when there is one,
+    # same choice as before; the rest of the rotation is just the next most recent movies.
+    pick = next((c for c in cards if not c['upcoming']), cards[0])
+    ordered = [pick] + [c for c in cards if c is not pick]
+    slides = ordered[:HOME_HERO_SLIDES]
+
+    slide_ids = {s['movie'].id for s in slides}
+    rest = [c for c in cards if c['movie'].id not in slide_ids]
+    return {'hero': slides[0], 'slides': slides, 'rest': rest[:HOME_ROW_LIMIT], 'more_count': max(len(rest) - HOME_ROW_LIMIT, 0)}
 
 
 def index(request):

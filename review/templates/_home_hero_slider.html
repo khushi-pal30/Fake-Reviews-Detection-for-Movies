@@ -1,0 +1,57 @@
+{# slides = list of movie-card dicts, newest/featured first; rotates automatically, with dots for manual control #}
+<div class="hero-slider" id="hero-slider" aria-roledescription="carousel" aria-label="Recent and upcoming movies">
+  {% for s in slides %}
+  <div class="hero-slide{% if forloop.first %} is-active{% endif %}" aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}">
+    {% include '_movie_hero.html' with hero=s show_latest=forloop.first %}
+  </div>
+  {% endfor %}
+  {% if slides|length > 1 %}
+  <div class="hero-slider__dots" role="tablist" aria-label="Choose movie">
+    {% for s in slides %}
+    <button type="button" class="hero-dot{% if forloop.first %} is-active{% endif %}" data-index="{{ forloop.counter0 }}" role="tab" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" aria-label="{{ s.movie.movi_name }}"></button>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% if slides|length > 1 %}
+<script>
+  (function () {
+    var root = document.getElementById('hero-slider');
+    if (!root) return;
+    var slides = Array.prototype.slice.call(root.querySelectorAll(':scope > .hero-slide'));
+    var dots = Array.prototype.slice.call(root.querySelectorAll('.hero-dot'));
+    if (slides.length < 2) return;
+    var index = 0, timer = null;
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function show(i) {
+      index = (i + slides.length) % slides.length;
+      slides.forEach(function (el, k) {
+        el.classList.toggle('is-active', k === index);
+        el.setAttribute('aria-hidden', k === index ? 'false' : 'true');
+      });
+      dots.forEach(function (el, k) {
+        el.classList.toggle('is-active', k === index);
+        el.setAttribute('aria-selected', k === index ? 'true' : 'false');
+      });
+    }
+    function next() { show(index + 1); }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function start() {
+      if (reduceMotion) return;
+      stop();
+      timer = setInterval(next, 3000);
+    }
+
+    dots.forEach(function (btn, k) {
+      btn.addEventListener('click', function () { show(k); start(); });
+    });
+    root.addEventListener('mouseenter', stop);
+    root.addEventListener('mouseleave', start);
+    root.addEventListener('focusin', stop);
+    root.addEventListener('focusout', start);
+
+    start();
+  })();
+</script>
+{% endif %}
