@@ -5,11 +5,6 @@
     <button class="browse-toggle" type="button" aria-expanded="false" aria-controls="browse-menu" aria-label="Browse menu">
       <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><line x1="2" y1="5" x2="18" y2="5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="10" x2="18" y2="10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="15" x2="18" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
-    <div class="browse-menu" id="browse-menu" hidden>
-      <a href="{% url 'release_calendar' %}">Release calendar</a>
-      <a href="{% url 'top_movies' %}">Top rated movies</a>
-      <a href="{% url 'view_movie_user' %}">All movies</a>
-    </div>
     <a class="brand" href="{% if mode == 'user' %}{% url 'user_home' %}{% elif mode == 'admin' %}{% url 'admin_home' %}{% else %}{% url 'index' %}{% endif %}">
       <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F5B301"/><path d="M8 17l5.5 5.5L24 10.5" fill="none" stroke="#3A2A00" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Detect Review
@@ -53,22 +48,108 @@
     </nav>
   </div>
 </header>
+
+<div class="browse-overlay" id="browse-overlay" hidden></div>
+<aside class="browse-drawer" id="browse-menu" aria-hidden="true" aria-label="Browse">
+  <div class="browse-drawer__head">
+    <button type="button" class="browse-close" aria-label="Close menu">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><line x1="3" y1="3" x2="17" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="17" y1="3" x2="3" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <nav class="browse-sections">
+    <div class="browse-section is-open" data-section>
+      <button type="button" class="browse-section__toggle" aria-expanded="true">
+        <span class="browse-section__icon"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="2" y1="7" x2="18" y2="7" stroke="currentColor" stroke-width="1.6"/><line x1="2" y1="13" x2="18" y2="13" stroke="currentColor" stroke-width="1.6"/><line x1="6" y1="3" x2="6" y2="17" stroke="currentColor" stroke-width="1.6"/></svg></span>
+        <span class="browse-section__label">Movies</span>
+        <svg class="browse-section__chevron" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="browse-section__panel">
+        <a href="{% url 'release_calendar' %}">Release calendar</a>
+        <a href="{% url 'top_movies' %}">Top rated movies</a>
+        <a href="{% url 'view_movie_user' %}">All movies</a>
+      </div>
+    </div>
+
+    {% if mode == 'admin' %}
+    <div class="browse-section" data-section>
+      <button type="button" class="browse-section__toggle" aria-expanded="false">
+        <span class="browse-section__icon"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 6v4l3 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+        <span class="browse-section__label">Admin</span>
+        <svg class="browse-section__chevron" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="browse-section__panel">
+        <a href="{% url 'admin_home' %}">Dashboard</a>
+        <a href="{% url 'add_movie' %}">Add movie</a>
+        <a href="{% url 'view_movie_admin' %}">Manage movies</a>
+        <a href="{% url 'view_user' %}">Users</a>
+        <a href="{% url 'detect_review' %}">Detect reviews</a>
+        <a href="{% url 'view_feedback' %}">Feedback &amp; messages</a>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="browse-section" data-section>
+      <button type="button" class="browse-section__toggle" aria-expanded="false">
+        <span class="browse-section__icon"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 17c1-3.5 4-5 6.5-5s5.5 1.5 6.5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+        <span class="browse-section__label">Account</span>
+        <svg class="browse-section__chevron" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="browse-section__panel">
+        {% if mode == 'user' %}
+          <a href="{% url 'user_profile' %}">Your profile</a>
+          <a href="{% url 'feedback' %}">Send feedback</a>
+          <a href="{% url 'change_passworduser' %}">Change password</a>
+          <a href="{% url 'logout' %}">Log out</a>
+        {% elif mode == 'admin' %}
+          <a href="{% url 'change_passwordadmin' %}">Change password</a>
+          <a href="{% url 'logout' %}">Log out</a>
+        {% else %}
+          <a href="{% url 'login_page' %}">Log in</a>
+          <a href="{% url 'signup' %}">Create an account</a>
+        {% endif %}
+        <a href="{% url 'contact' %}">Contact us</a>
+      </div>
+    </div>
+  </nav>
+</aside>
 {% endwith %}
 <script>
   (function () {
-    var b = document.querySelector('.browse-toggle'), m = document.getElementById('browse-menu');
-    if (!b || !m) return;
-    function close() { m.hidden = true; b.setAttribute('aria-expanded', 'false'); }
-    b.addEventListener('click', function (e) {
-      e.stopPropagation();
-      var open = m.hidden;
-      m.hidden = !open;
-      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var toggle = document.querySelector('.browse-toggle');
+    var drawer = document.getElementById('browse-menu');
+    var overlay = document.getElementById('browse-overlay');
+    var closeBtn = drawer ? drawer.querySelector('.browse-close') : null;
+    if (!toggle || !drawer || !overlay) return;
+
+    function open() {
+      drawer.classList.add('is-open');
+      overlay.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      drawer.setAttribute('aria-hidden', 'false');
+      document.documentElement.style.overflow = 'hidden';
+    }
+    function close() {
+      drawer.classList.remove('is-open');
+      overlay.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+      drawer.setAttribute('aria-hidden', 'true');
+      document.documentElement.style.overflow = '';
+    }
+
+    toggle.addEventListener('click', function () {
+      drawer.classList.contains('is-open') ? close() : open();
     });
-    document.addEventListener('click', function (e) {
-      if (!m.hidden && !e.target.closest('#browse-menu') && !e.target.closest('.browse-toggle')) close();
-    });
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    overlay.addEventListener('click', close);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+
+    drawer.querySelectorAll('[data-section]').forEach(function (section) {
+      var btn = section.querySelector('.browse-section__toggle');
+      btn.addEventListener('click', function () {
+        var isOpen = section.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+    });
   })();
 </script>
 <script>
