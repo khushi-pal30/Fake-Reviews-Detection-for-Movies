@@ -83,6 +83,22 @@ def search_suggest(request):
     } for c in cards]
     return JsonResponse({'results': data})
 
+def release_calendar(request):
+    """Upcoming movies grouped by release date, soonest first."""
+    upcoming = sorted((c for c in build_movie_cards() if c['upcoming']), key=lambda c: c['release'] or date.max)
+    groups = []
+    for c in upcoming:
+        if not groups or groups[-1]['date'] != c['release']:
+            groups.append({'date': c['release'], 'items': []})
+        groups[-1]['items'].append(c)
+    return render(request, 'release_calendar.html', {'groups': groups})
+
+def top_movies(request):
+    """Movies ranked by their average star rating from this site's own reviews."""
+    rated = [c for c in build_movie_cards() if c['avg']]
+    rated.sort(key=lambda c: (-c['avg'], -c['count']))
+    return render(request, 'top_movies.html', {'cards': rated[:100]})
+
 def movie_detail(request, id):
     card = next((c for c in build_movie_cards() if c['movie'].id == id), None)
     if card is None:

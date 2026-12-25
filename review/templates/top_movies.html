@@ -1,0 +1,36 @@
+{% if request.user.is_staff %}{% include 'admin_navigation.html' with page_title='Top rated movies' %}{% elif request.user.is_authenticated %}{% include 'user_navigation.html' with page_title='Top rated movies' %}{% else %}{% include 'navigation.html' with page_title='Top rated movies' %}{% endif %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Top rated movies</h1>
+      <p>Ranked by the average star rating from reviews on this site.</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Poster</th><th>Movie</th><th>Rating</th></tr></thead>
+      <tbody>
+        {% for c in cards %}
+        <tr>
+          <td class="num">{{ forloop.counter }}</td>
+          <td>
+            {% if c.movie.image %}<img class="thumb" src="{{ c.movie.image.url }}" alt="" loading="lazy">{% else %}<span class="thumb"></span>{% endif %}
+          </td>
+          <td class="wide">
+            <a class="title" href="{% url 'movie_detail' c.movie.id %}">{{ c.movie.movi_name }}</a>
+            <div class="sub">{{ c.movie.hero_name }}{% if c.movie.hero_name and c.movie.heroin_name %}, {% endif %}{{ c.movie.heroin_name }}</div>
+          </td>
+          <td class="num">
+            <span class="stars" style="--pct: {{ c.stars_pct }}%" role="img" aria-label="Rated {{ c.avg }} out of 5"></span>
+            <div class="sub">{{ c.avg }} from {{ c.count }} review{{ c.count|pluralize }}</div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="table-empty">No movie has a rating yet. Once reviews come in, the best-rated ones will show up here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</main>
+{% include 'footer.html' %}
