@@ -10,15 +10,18 @@
 
   <div class="table-wrap">
     <table class="data-table">
-      <thead><tr><th>Movie</th><th>Reviewer</th><th>Stars</th><th>Review</th><th>Detector result</th><th>Saved as</th><th class="actions">Action</th></tr></thead>
+      <thead><tr><th>Movie</th><th>Reviewer</th><th>Stars</th><th>Review</th><th>ML detector result</th><th>Saved as</th><th class="actions">Action</th></tr></thead>
       <tbody>
-        {% for review, prediction in review_data %}
+        {% for review, prediction, confidence in review_data %}
         <tr>
           <td class="title">{{ review.mname }}</td>
           <td>{{ review.rname }}<div class="sub">{{ review.remail }}</div></td>
           <td class="num">{{ review.star }} / 5</td>
           <td class="wide">{{ review.review }}</td>
-          <td>{% if prediction == 1 %}<span class="badge badge--real">Real</span>{% else %}<span class="badge badge--fake">Fake</span>{% endif %}</td>
+          <td>
+            {% if prediction == 1 %}<span class="badge badge--real">Real</span>{% else %}<span class="badge badge--fake">Fake</span>{% endif %}
+            {% if confidence %}<div class="sub">{{ confidence }}% sure</div>{% endif %}
+          </td>
           <td>{% if review.fake == "Fake" %}<span class="badge badge--fake">Fake</span>{% else %}<span class="badge badge--real">Real</span>{% endif %}</td>
           <td class="actions"><a class="btn-site btn-site--danger" href="{% url 'delete_review' review.id %}" onclick="return confirm('Delete this review?')">Delete</a></td>
         </tr>

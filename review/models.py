@@ -24,10 +24,11 @@ class Review(models.Model):
     mname = models.CharField(max_length=20, null=True)
     fake = models.CharField(max_length=20, null=True)
     star = models.CharField(max_length=20, null=True)
-    review = models.CharField(max_length=30, null=True)
+    review = models.TextField(null=True)
     rname = models.CharField(max_length=30, null=True)
     remail = models.CharField(max_length=30, null=True)
     rid = models.CharField(max_length=30, null=True)
+    confidence = models.FloatField(null=True, blank=True)  # how sure the ML model is, 0-100
 
     def __str__(self):
         return f'Review by {self.rname} for {self.mname}: {self.review}'

@@ -8,6 +8,35 @@ from functools import wraps
 from django.http import Http404, JsonResponse
 from django.urls import reverse
 from . import tmdb
+import os
+import logging
+
+log = logging.getLogger(__name__)
+
+# --- Fake-review ML model: load once when the server starts, not on every request ---
+_ML_DIR = os.path.dirname(os.path.abspath(__file__))
+try:
+    _vectorizer = joblib.load(os.path.join(_ML_DIR, 'vectorizer.pkl'))
+    _fake_model = joblib.load(os.path.join(_ML_DIR, 'fake_review_model.pkl'))
+except Exception:
+    log.exception('Could not load the fake-review ML model; falling back to the keyword check.')
+    _vectorizer = None
+    _fake_model = None
+
+def classify_review(text):
+    """
+    Runs a review's text through the trained ML model.
+    Returns (label, confidence) where label is 'Real' or 'Fake' and confidence is 0-100
+    (how sure the model is about that label). Returns (None, None) if the model files
+    aren't there, so callers can fall back to something simpler.
+    """
+    if not _vectorizer or not _fake_model or not text or not text.strip():
+        return None, None
+    vec = _vectorizer.transform([text])
+    pred = _fake_model.predict(vec)[0]                 # 1 = Real, 0 = Fake (matches training)
+    proba = _fake_model.predict_proba(vec)[0][pred]
+    label = 'Real' if pred == 1 else 'Fake'
+    return label, round(float(proba) * 100, 1)
 
 # Create your views here.
 
@@ -401,12 +430,12 @@ def add_review_user(request,id):
         f=user.first_name+' '+user.last_name
         e=user.username
         m=data.movi_name
-        if 'not clear' in r or 'audible' in r or 'poor quality' in r or 'dubbing' in r:
-            fk='Fake'
-        else:
-            fk='Real'
+        fk, conf = classify_review(r)
+        if fk is None:
+            # ML model isn't available for some reason: fall back to the old keyword check
+            fk = 'Fake' if ('not clear' in r or 'audible' in r or 'poor quality' in r or 'dubbing' in r) else 'Real'
         try:
-            Review.objects.create(mname=m,fake=fk,star=s,review=r,rname=f,remail=e,rid=id)
+            Review.objects.create(mname=m,fake=fk,star=s,review=r,rname=f,remail=e,rid=id,confidence=conf)
             error="no"
         except:
             error="yes"
@@ -461,35 +490,14 @@ def view_review_admin(request,id):
          'stars_pct': int(avg * 20) if avg else 0, 'count': len(reviews)}
     return render(request,'view_review_admin.html',d)
 
-import pandas as pd
-import difflib  # NEW: import difflib
-from .models import Review
 
 @staff_only
 def detect_review(request):
-    data = Review.objects.all()
-
-    # Load CSV file reviews (training data)
-    csv_data = pd.read_csv('review/train.csv')  # Adjust path
-    csv_reviews = csv_data['review'].tolist()
-
     review_data = []
-
-    for review in data:
-        found_similar = False
-
-        for csv_review in csv_reviews:
-            similarity = difflib.SequenceMatcher(None, review.review.lower(), csv_review.lower()).ratio()
-            if similarity > 0.90:  # 90% similar means we consider it "Real"
-                found_similar = True
-                break
-
-        if found_similar:
-            prediction = 1  # Real
-        else:
-            prediction = 0  # Fake
-        
-        review_data.append((review, prediction))
+    for review in Review.objects.all():
+        label, confidence = classify_review(review.review)
+        prediction = 1 if label == 'Real' else 0  # None also falls here if the model is unavailable
+        review_data.append((review, prediction, confidence))
 
     context = {'review_data': review_data}
     return render(request, 'detect_review.html', context)

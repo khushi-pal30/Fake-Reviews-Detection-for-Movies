@@ -24,7 +24,10 @@
           <td><span class="title">{{ r.rname }}</span><div class="sub">{{ r.remail }}</div></td>
           <td class="num">{{ r.star }} / 5</td>
           <td class="wide">{{ r.review }}</td>
-          <td>{% if r.fake == "Fake" %}<span class="badge badge--fake">Fake</span>{% else %}<span class="badge badge--real">Real</span>{% endif %}</td>
+          <td>
+            {% if r.fake == "Fake" %}<span class="badge badge--fake">Fake</span>{% else %}<span class="badge badge--real">Real</span>{% endif %}
+            {% if r.confidence %}<div class="sub">{{ r.confidence }}% sure</div>{% endif %}
+          </td>
           <td class="actions"><a class="btn-site btn-site--danger" href="{% url 'delete_review' r.id %}" onclick="return confirm('Delete this review?')">Delete</a></td>
         </tr>
         {% empty %}
